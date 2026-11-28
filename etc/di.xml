@@ -29,4 +29,7 @@
     <type name="Magento\Quote\Model\Quote\Item\ToOrderItem">
         <plugin name="mageos_giftcard_copy_gift_options" type="MageOS\GiftCard\Plugin\CopyGiftOptions"/>
     </type>
+    <type name="Magento\Catalog\Model\Product\Type\AbstractType">
+        <plugin name="mageos_giftcard_validate_product" type="MageOS\GiftCard\Plugin\ValidateProduct"/>
+    </type>
 </config>

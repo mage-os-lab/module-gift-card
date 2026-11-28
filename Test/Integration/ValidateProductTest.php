@@ -69,6 +69,28 @@ class ValidateProductTest extends TestCase
     }
 
     /**
+     * A new gift card given a weight (admin: virtual product turned simple by the weight switch) is refused, although
+     * Magento drops the flag of a simple product before saving and a new product has no stored value.
+     */
+    public function testNewGiftCardWithAWeightIsRefused(): void
+    {
+        $product = Bootstrap::getObjectManager()->create(ProductInterface::class)
+            ->setTypeId('simple')
+            ->setAttributeSetId(4)
+            ->setSku('new-gift-card-with-weight')
+            ->setName('New gift card with weight')
+            ->setPrice(20)
+            ->setWeight(1)
+            ->setData('is_giftcard', 1)
+            ->setData('giftcard_amount_min', 20)
+            ->setData('giftcard_amount_max', 200);
+
+        $this->expectException(LocalizedException::class);
+
+        $this->repository()->save($product);
+    }
+
+    /**
      * A variant of a gift card cannot become a simple product either.
      */
     #[

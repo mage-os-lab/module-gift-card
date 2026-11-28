@@ -1,24 +1,27 @@
 <?php
 declare(strict_types=1);
 
-namespace MageOS\GiftCard\Observer;
+namespace MageOS\GiftCard\Plugin;
 
 use Magento\Catalog\Api\Data\ProductExtensionInterface;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Type;
+use Magento\Catalog\Model\Product\Type\AbstractType;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use Magento\Catalog\Model\ResourceModel\Product\Relation;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
-use Magento\Framework\Event\Observer;
-use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\Exception\LocalizedException;
 
 /**
  * Refuses to save a gift card that could need shipping: only virtual products, or configurables whose variants
  * are all virtual, can be gift cards, and a variant of a gift card cannot stop being virtual. A customer-chosen
  * amount needs a minimum above 0, so that no card is free.
+ *
+ * Runs before the product type's beforeSave, which drops the attributes that do not apply to the type (apply_to):
+ * a new virtual gift card that the admin weight switch turns into a simple product still carries its flag here,
+ * whereas catalog_product_save_before comes too late for it.
  */
-class ValidateProduct implements ObserverInterface
+class ValidateProduct
 {
     /**
      * @param CollectionFactory $collectionFactory
@@ -31,17 +34,17 @@ class ValidateProduct implements ObserverInterface
     }
 
     /**
-     * For other types Magento drops the flag before saving (apply_to) but keeps the stored value, so the original
-     * value tells a gift card being turned into a simple product. Variants come from the links being saved (admin
-     * wizard, REST), else from the database.
+     * Validate the product being saved, with the data as given. The original value of the flag tells a gift card
+     * whose flag is not part of the data saved. Variants come from the links being saved (admin wizard, REST),
+     * else from the database.
      *
-     * @param Observer $observer
+     * @param AbstractType $subject
+     * @param Product $product
+     * @return void
      * @throws LocalizedException
      */
-    public function execute(Observer $observer): void
+    public function beforeBeforeSave(AbstractType $subject, Product $product): void
     {
-        /** @var Product $product */
-        $product = $observer->getData('product');
         $id = (int) $product->getId();
         $type = $product->getTypeId();
 

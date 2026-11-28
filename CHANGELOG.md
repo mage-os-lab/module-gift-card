@@ -2,6 +2,17 @@
 
 All notable changes to this module are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Creating a new gift card with a weight (*Gift Card* = Yes, *This item has a weight*) is refused with "Only a virtual product, or a configurable product with virtual variants, can be a gift card", as it already was when editing one. It was saved as a simple product with a success message, without its *Gift Card* flag nor its minimum and maximum amounts.
+- Deleting a customer account no longer scans and locks the whole gift card history, which could hold up gift card payments and card issuing on a large history. Upgrade: the update adds an index to `mageos_giftcard_history`.
+
+### Compatibility
+
+- The product check moved from the observer `MageOS\GiftCard\Observer\ValidateProduct` to the plugin `MageOS\GiftCard\Plugin\ValidateProduct` (on `Magento\Catalog\Model\Product\Type\AbstractType::beforeSave`): a preference or plugin declared on the old class must target the new one.
+
 ## [2.2.0] - 2026-11-28
 
 Gift cards can be created in bulk, their holders are reminded before they expire, and a deleted customer's personal data is erased from them.
