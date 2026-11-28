@@ -73,6 +73,10 @@
         <index referenceId="MAGEOS_GIFTCARD_HISTORY_CREATED_AT" indexType="btree">
             <column name="created_at"/>
         </index>
+        <index referenceId="MAGEOS_GIFTCARD_HISTORY_ACTION_COMMENT" indexType="btree">
+            <column name="action"/>
+            <column name="comment"/>
+        </index>
     </table>
     <table name="quote" resource="checkout">
         <column xsi:type="varchar" name="giftcard_code" length="255" nullable="true"

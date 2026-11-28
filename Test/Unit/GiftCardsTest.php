@@ -61,6 +61,13 @@ class GiftCardsTest extends TestCase
     private array $card = [];
 
     /**
+     * Order IDs of the customer being forgotten.
+     *
+     * @var string[]
+     */
+    private array $orders = [];
+
+    /**
      * A batch creates all its cards, in one transaction, and returns their codes in order.
      */
     public function testBatchCreatesEveryCard(): void
@@ -221,6 +228,32 @@ class GiftCardsTest extends TestCase
     }
 
     /**
+     * The customer's orders are read once and passed as a list: no sub-query on sales_order inside the UPDATE
+     * statements, and no order condition at all for a customer without orders.
+     */
+    public function testForgettingACustomerPassesItsOrdersAsAList(): void
+    {
+        $this->orders = ['12', '15'];
+        $this->giftCards()->forgetCustomer(7, 'zoe@example.com');
+
+        $byOrder = array_filter(
+            $this->updates,
+            fn (array $update): bool => is_array($update[2]) && array_key_exists('order_id IN (?)', $update[2])
+        );
+        $this->assertCount(1, $byOrder);
+        $this->assertSame([12, 15], array_values($byOrder)[0][2]['order_id IN (?)']);
+
+        $this->updates = [];
+        $this->orders = [];
+        $this->giftCards()->forgetCustomer(8, 'ann@example.com');
+
+        $this->assertSame([], array_filter(
+            $this->updates,
+            fn (array $update): bool => is_array($update[2]) && array_key_exists('order_id IN (?)', $update[2])
+        ));
+    }
+
+    /**
      * Gift card store on a fake connection that records what is written.
      *
      * @param float|null $failOn balance of the card whose insert fails
@@ -230,7 +263,7 @@ class GiftCardsTest extends TestCase
     private function giftCards(?float $failOn = null, ?ScopeConfigInterface $config = null): GiftCards
     {
         $select = $this->createStub(Select::class);
-        foreach (['where', 'join', 'joinLeft', 'order', 'limit', 'forUpdate', 'distinct'] as $m) {
+        foreach (['where', 'orWhere', 'join', 'joinLeft', 'order', 'limit', 'forUpdate', 'distinct'] as $m) {
             $select->method($m)->willReturnSelf();
         }
         foreach (['from', 'columns'] as $m) {
@@ -268,6 +301,7 @@ class GiftCardsTest extends TestCase
         });
         $connection->method('fetchRow')->willReturnCallback(fn (): array => $this->card);
         $connection->method('fetchAll')->willReturn([]);
+        $connection->method('fetchCol')->willReturnCallback(fn (): array => $this->orders);
         $resource = $this->createStub(ResourceConnection::class);
         $resource->method('getConnection')->willReturn($connection);
         $resource->method('getTableName')->willReturnArgument(0);

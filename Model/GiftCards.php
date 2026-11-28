@@ -622,18 +622,24 @@ class GiftCards
                 ['recipient_email' => null, 'recipient_name' => null, 'sender_name' => null, 'message' => null],
                 ['customer_id = ?' => $customerId, $delivered]
             );
-            $orders = $connection->select()
-                ->from($this->resource->getTableName('sales_order'), 'entity_id')
-                ->where('customer_id = ?', $customerId);
-            $connection->update($this->table(), ['sender_name' => null], ['order_id IN (?)' => $orders, $delivered]);
+            $orders = array_map('intval', $connection->fetchCol(
+                $connection->select()
+                    ->from($this->resource->getTableName('sales_order'), 'entity_id')
+                    ->where('customer_id = ?', $customerId)
+            ));
+            $cards = $connection->select()->from($this->table(), 'giftcard_id')->where('customer_id = ?', $customerId);
+            if ($orders) {
+                $connection->update(
+                    $this->table(),
+                    ['sender_name' => null],
+                    ['order_id IN (?)' => $orders, $delivered]
+                );
+                $cards->orWhere('order_id IN (?)', $orders);
+            }
             $connection->update(
                 $this->resource->getTableName('mageos_giftcard_history'),
                 ['comment' => null],
-                [
-                    'action = ?' => self::REMINDED,
-                    'giftcard_id IN (?)' => $connection->select()->from($this->table(), 'giftcard_id')
-                        ->where('customer_id = ? OR order_id IN (' . $orders . ')', $customerId),
-                ]
+                ['action = ?' => self::REMINDED, 'giftcard_id IN (?)' => $cards]
             );
             $connection->update($this->table(), ['customer_id' => null], ['customer_id = ?' => $customerId]);
             if ($email !== '') {

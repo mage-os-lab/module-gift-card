@@ -51,7 +51,8 @@
             "MAGEOS_GIFTCARD_HISTORY_GIFTCARD_ID_MAGEOS_GIFTCARD_GIFTCARD_ID": true
         },
         "index": {
-            "MAGEOS_GIFTCARD_HISTORY_CREATED_AT": true
+            "MAGEOS_GIFTCARD_HISTORY_CREATED_AT": true,
+            "MAGEOS_GIFTCARD_HISTORY_ACTION_COMMENT": true
         }
     },
     "quote": {
