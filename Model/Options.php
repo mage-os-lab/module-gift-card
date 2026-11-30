@@ -9,6 +9,7 @@ use Exception;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Store\Model\ScopeInterface;
 
@@ -29,9 +30,29 @@ class Options
 
     /**
      * @param TimezoneInterface $timezone
+     * @param PriceCurrencyInterface $priceCurrency
      */
-    public function __construct(private readonly TimezoneInterface $timezone)
+    public function __construct(
+        private readonly TimezoneInterface $timezone,
+        private readonly PriceCurrencyInterface $priceCurrency
+    ) {
+    }
+
+    /**
+     * A chosen amount, which is in base currency, formatted in the base currency of the product's store.
+     *
+     * @param Product $product
+     * @param float $amount
+     */
+    public function formatAmount(Product $product, float $amount): string
     {
+        return $this->priceCurrency->format(
+            $amount,
+            false,
+            PriceCurrencyInterface::DEFAULT_PRECISION,
+            $product->getStoreId(),
+            $product->getStore()->getBaseCurrencyCode()
+        );
     }
 
     /**
@@ -59,7 +80,11 @@ class Options
             $min = (float) $product->getData('giftcard_amount_min');
             $max = (float) $product->getData('giftcard_amount_max');
             if (!is_numeric($amount) || (float) $amount <= 0 || (float) $amount < $min || (float) $amount > $max) {
-                throw new LocalizedException(__('Choose a gift card amount between %1 and %2.', $min, $max));
+                throw new LocalizedException(__(
+                    'Choose a gift card amount between %1 and %2.',
+                    $this->formatAmount($product, $min),
+                    $this->formatAmount($product, $max)
+                ));
             }
         }
         return $this->validateGift($buyRequest, (int) $product->getStoreId());

@@ -7,6 +7,7 @@ use DateTime;
 use MageOS\GiftCard\Model\AdminCards;
 use MageOS\GiftCard\Model\Options;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -175,6 +176,9 @@ class AdminCardsTest extends TestCase
         $timezone = $this->createStub(TimezoneInterface::class);
         $timezone->method('getConfigTimezone')->willReturn($zone);
         $timezone->method('scopeDate')->willReturn(new DateTime('now', new \DateTimeZone($zone)));
-        return new AdminCards(new Options($timezone), $timezone);
+        return new AdminCards(
+            new Options($timezone, $this->createStub(PriceCurrencyInterface::class)),
+            $timezone
+        );
     }
 }
