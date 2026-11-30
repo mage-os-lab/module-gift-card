@@ -43,6 +43,17 @@ class ProductForm implements ArgumentInterface
     }
 
     /**
+     * An amount of the range, formatted in the store's base currency.
+     *
+     * @param Product $product
+     * @param float $amount
+     */
+    public function formatAmount(Product $product, float $amount): string
+    {
+        return $this->options->formatAmount($product, $amount);
+    }
+
+    /**
      * Latest send date, "Y-m-d" in the store's time zone.
      *
      * No earliest date in the page: a cached page would offer yesterday; the server checks it.
