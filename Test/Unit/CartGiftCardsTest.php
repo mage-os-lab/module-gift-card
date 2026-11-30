@@ -11,7 +11,9 @@ use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\MaskedQuoteIdToQuoteIdInterface;
+use Magento\Catalog\Model\Product;
 use Magento\Quote\Model\Quote;
+use Magento\Quote\Model\Quote\Item;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
@@ -89,6 +91,27 @@ class CartGiftCardsTest extends TestCase
     }
 
     /**
+     * A cart of gift cards only is refused a card, which would pay nothing: one refusal, no code looked up.
+     */
+    public function testCartOfGiftCardsOnlyIsRefused(): void
+    {
+        $product = $this->createStub(Product::class);
+        $product->method('getData')->willReturnMap([['is_giftcard', null, 1]]);
+        $item = $this->createStub(Item::class);
+        $item->method('getProduct')->willReturn($product);
+        $quote = $this->quote(null, [$item]);
+
+        try {
+            $this->service($quote)->apply($quote, self::VALID . '1');
+            $this->fail('A cart of gift cards only should be refused.');
+        } catch (LocalizedException $e) {
+            $this->assertNotInstanceOf(AlreadyExistsException::class, $e);
+            $this->assertNull($quote->getData('giftcard_code'));
+            $this->assertSame([], $this->lookedUp);
+        }
+    }
+
+    /**
      * A customer's cart is not given to a guest, or to another customer, who holds its masked ID.
      */
     public function testCartOfACustomerIsOnlyGivenToThatCustomer(): void
@@ -155,13 +178,15 @@ class CartGiftCardsTest extends TestCase
      * Cart 7 that keeps its data like a real one.
      *
      * @param string|null $codes applied codes
+     * @param Item[] $items
      * @return Quote&Stub
      */
-    private function quote(?string $codes = null): Quote&Stub
+    private function quote(?string $codes = null, array $items = []): Quote&Stub
     {
         $data = ['giftcard_code' => $codes];
         $quote = $this->createStub(Quote::class);
         $quote->method('getId')->willReturn(7);
+        $quote->method('getAllVisibleItems')->willReturn($items);
         $quote->method('collectTotals')->willReturnSelf();
         $quote->method('getData')->willReturnCallback(function (string $key) use (&$data) {
             return $data[$key] ?? null;

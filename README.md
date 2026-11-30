@@ -7,7 +7,7 @@ Gift cards that are sold as regular products and redeemed in the cart.
 - Flag a virtual product, or a configurable product whose variants are all virtual (one variant per amount), with the *Gift Card* attribute. Gift cards never need shipping: the attribute is not offered on other product types, and saving a gift card that would need shipping (a variant with a weight, for example) is refused. When its invoice is paid, one code per unit is created with a balance equal to what the unit was paid (price including tax, less its share of any cart discount), e-mailed to the buyer and recorded as an order comment with only its last characters.
 - Customer-chosen amount: give a virtual gift card a minimum (above 0) and a maximum amount, and the customer types the amount on the product page.
 - Send as a gift: on the product page, the buyer can enter a recipient name and e-mail, their own name, a message and a send date. The recipient receives the code by e-mail on that date (right after the invoice without a date); the buyer's e-mail shows only the end of that code.
-- Customers enter codes in the cart, or in the order summary of Hyvä Checkout and Loki Checkout, up to five per order. The amount is deducted after tax, like a means of payment; the remaining balance stays on each card. Gift cards cannot pay for gift cards bought in the same cart. After 10 wrong codes in one cart, codes are refused in that cart for 15 minutes.
+- Customers enter codes in the cart, or in the order summary of Hyvä Checkout and Loki Checkout, up to five per order. The amount is deducted after tax, like a means of payment; the remaining balance stays on each card. Gift cards cannot pay for gift cards bought in the same cart, and a code is refused in a cart of gift cards only. After 10 wrong codes in one cart, codes are refused in that cart for 15 minutes.
 - The balance is debited atomically when the order is placed, and credited back on order cancellation or credit memo; money given back to an expired card can be spent for 30 more days. Refunding a purchased gift card disables the cards of the refunded line, unspent ones first; a card already partly spent is noted on the order. A credit memo that would leave the customer with active cards and refunded money for more than was paid is refused.
 - Two cron jobs repair what a request that died half-way leaves behind: a card debited for an order that was never saved gets its money back an hour later, and a paid invoice that issued no card gets its cards within 15 minutes.
 - REST and GraphQL: apply, remove and list the gift cards of a cart, and list the cards of a customer account. See [API](#api).
@@ -30,6 +30,8 @@ Mage-OS 3.6 and 4.x, and Magento Open Source 2.4.9: all share the Magento 2.4.9 
 - **Elasticsuite**: nothing to integrate. The three product attributes are not searchable, filterable or sortable, and the module touches neither search nor product lists; no reindex is needed. Run with Elasticsuite 2.12 as the search engine: gift card products are found by the catalog search.
 
 Bulk creation, the expiry reminder, the product image in the gift e-mail, the PayPal line and the erasure on account deletion (not released yet) touch the admin, e-mails, cron and server-side events only, no storefront template: nothing changes for Luma, Hyvä, Hyvä Checkout, Loki Checkout or Elasticsuite. It is covered by unit tests and integration tests run by CI; it was not run on a shop. The PayPal line was not run against PayPal: see [Checkouts](#checkouts).
+
+The refusal of a code in a cart of gift cards only, and the amounts of the product page's *Between … and …* note shown with their currency, are server-side and in the one template shared by Luma, Hyvä, Hyvä Checkout and Loki Checkout: covered by unit tests, not run on a shop.
 
 The REST routes and the GraphQL schema were written from core's own (coupons, cart) and are covered by unit tests of their rules; they were not called on a running shop. The module requires neither `Magento_Webapi` nor the GraphQL modules: without them, the routes and the schema are simply not read.
 
@@ -81,7 +83,7 @@ Cron jobs (group `default`), all needing Magento's cron:
 
 ACL resources, under *Sales > Operations > Gift Cards* (which alone gives the grid and the history, read only):
 
-- *Create Gift Cards*: *Add Gift Card* and *Create in Bulk*.
+- *Create Gift Cards*: *Add Gift Card* and *Create in Bulk*; without it, both buttons are hidden from the grid.
 - *Change Balance, Status and Expiry*: editing in the grid, and the balance on the history page.
 - *See Full Codes and E-mail Them*: full codes in the grid, its export and the history page, and *Send the Code To* on the history page. Without it, an admin sees only the last four characters of each code, and finds a card by typing its whole code in the *Code* filter: a code is all it takes to spend a card, so give this resource only to the roles that need it.
 
@@ -186,10 +188,10 @@ On Hyvä, the module's templates use Tailwind classes: rebuild the theme's style
 - **Recipient never got the gift e-mail**: check the card's *History* for "Code e-mailed". Without it, the send date has not come, the card is disabled, or Magento's cron does not run (`bin/magento cron:run`). Failed sends are logged in `var/log/exception.log` ("Gift card e-mail failed") and tried again every minute, five times at most. Use *Send the Code To* to send it by hand.
 - **"The gift card balance has changed" at checkout**: the balance was used in another order meanwhile, or the card was disabled or expired; the customer must review the cards in the cart.
 - **"This gift card code is not valid or has no balance left"** for a known code: the card is disabled, expired or its balance is 0 in *Sales > Operations > Gift Cards*.
-- **"Choose a gift card amount between …"**: the product has a minimum and maximum amount, and the amount was missing or outside them (for example *Add to Cart* from a category page: open the product page).
+- **"Choose a gift card amount between …"**: the amounts are shown in the base currency of the store. The product has a minimum and maximum amount, and the amount was missing or outside them (for example *Add to Cart* from a category page: open the product page).
 - **A card is missing from *My Gift Cards***: cards issued before 1.1.0, or bought as a guest, belong to no account; a gift goes to the account whose e-mail is the recipient's, in the website of the order, and shows up once e-mailed.
-- **"Too many wrong gift card codes"**: 10 wrong codes were entered in the cart in the last 15 minutes. It lifts by itself; flushing the cache lifts it at once.
-- **"Gift cards in your cart cannot be paid with a gift card"**: the cart contains a gift card product; the applied cards pay only for the rest of the cart.
+- **"Too many wrong gift card codes"**: 10 wrong codes were entered in the cart in the last 15 minutes. It lifts by itself; flushing the cache lifts it at once. The count is per cart, so a script that opens new carts is not slowed down by it: cap the requests to `giftcard/cart/apply`, `/V1/carts/mine/gift-cards`, `/V1/guest-carts/:cartId/gift-cards` and the `applyGiftCardToCart` mutation per IP address in your WAF or Varnish.
+- **"Gift cards in your cart cannot be paid with a gift card"**: the cart contains a gift card product; the applied cards pay only for the rest of the cart. In a cart of gift cards only, the code is refused with this message and not applied.
 - **"The balance of gift card … changed meanwhile"** on the history page: the card was used since the page was loaded. Reload the page and set the balance again.
 - **"Gift card … was refunded and disabled, but only … was left on it"** in an order comment: the refunded card had been spent in part. The customer got back more than was left on the card; decide whether to recover the difference.
 - **"Gift card … is disabled: the … given back stays on it"** in an order comment: a canceled or refunded order gave money back to a disabled card. Enable the card in the grid if the customer should keep it.

@@ -25,7 +25,7 @@ class ApplyAmount implements ObserverInterface
     /**
      * Runs on every price calculation; only quote items carry a buy request, so catalog prices are untouched.
      *
-     * Shortcut: the amount is in base currency; convert it if stores display another currency.
+     * The chosen amount is in base currency, like the product's range and the card balance.
      *
      * @param Observer $observer
      */

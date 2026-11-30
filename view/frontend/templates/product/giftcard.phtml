@@ -31,7 +31,11 @@ $fields = [
                        min="<?= (float) $range[0] ?>" max="<?= (float) $range[1] ?>"
                        aria-describedby="giftcard-amount-note">
                 <p class="note text-sm mt-1" id="giftcard-amount-note">
-                    <?= $escaper->escapeHtml(__('Between %1 and %2.', $range[0], $range[1])) ?>
+                    <?= $escaper->escapeHtml(__(
+                        'Between %1 and %2.',
+                        $viewModel->formatAmount($product, $range[0]),
+                        $viewModel->formatAmount($product, $range[1])
+                    )) ?>
                 </p>
             </div>
         </div>

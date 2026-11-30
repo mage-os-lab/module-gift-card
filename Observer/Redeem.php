@@ -32,7 +32,7 @@ class Redeem implements ObserverInterface
      * the debits already made are given back before refusing the order. Amounts are copied to the order only
      * after the debits, because Restore relies on them.
      *
-     * Shortcut: one order per quote; multi-address checkout does not use gift cards.
+     * One order per quote: multi-address checkout does not use gift cards.
      *
      * @param Observer $observer
      */
