@@ -21,7 +21,7 @@ Limitations: no multi-address checkout (a code applied in the cart is not deduct
 
 ## Compatibility
 
-Mage-OS 3.6 and 4.x, and Magento Open Source 2.4.9: all share the Magento 2.4.9 base (`magento/framework` ^103.0.9). PHP 8.3 to 8.5. CI runs the check-extension workflow on the currently supported Mage-OS versions (today Mage-OS 3.6.0 with PHP 8.4; Mage-OS 4.0 joins once the check-extension actions know it); developed on Mage-OS 4.0.0 with PHP 8.5.
+Mage-OS 4.0, PHP 8.4 and 8.5. CI runs the check-extension workflow on the currently supported Mage-OS versions (today Mage-OS 4.0.0 with PHP 8.5); developed on Mage-OS 4.0.0 with PHP 8.5, unit tests and static analysis also run on PHP 8.4.
 
 - **Luma** (theme and checkout): supported, run in a browser on Mage-OS 4.0.0 (product page with gift fields, cart form and totals, checkout summary and order, *My Gift Cards*). Its *Check Out with Multiple Addresses* does not use gift cards: a code applied in the cart is ignored there, and the orders are placed at their full total.
 - **Hyvä Theme**: supported, run on the Hyvä default theme 1.5. The cart total line follows the default theme's own templates (inline Alpine expressions): it was not run on the Hyvä CSP theme.
@@ -31,7 +31,7 @@ Mage-OS 3.6 and 4.x, and Magento Open Source 2.4.9: all share the Magento 2.4.9 
 
 Bulk creation, the expiry reminder, the product image in the gift e-mail, the PayPal line and the erasure on account deletion (not released yet) touch the admin, e-mails, cron and server-side events only, no storefront template: nothing changes for Luma, Hyvä, Hyvä Checkout, Loki Checkout or Elasticsuite. It is covered by unit tests and integration tests run by CI; it was not run on a shop. The PayPal line was not run against PayPal: see [Checkouts](#checkouts).
 
-The refusal of a code in a cart of gift cards only, and the amounts of the product page's *Between … and …* note shown with their currency, are server-side and in the one template shared by Luma, Hyvä, Hyvä Checkout and Loki Checkout: covered by unit tests, not run on a shop.
+The refusal of a code in a cart of gift cards only, and the amounts of the product page's *Between … and …* note shown with their currency, are server-side and in the one template shared by Luma, Hyvä, Hyvä Checkout and Loki Checkout: covered by unit tests, and run on the Hyvä cart and Loki Checkout (Mage-OS 4.0.0); not run on Luma nor Hyvä Checkout.
 
 The REST routes and the GraphQL schema were written from core's own (coupons, cart) and are covered by unit tests of their rules; they were not called on a running shop. The module requires neither `Magento_Webapi` nor the GraphQL modules: without them, the routes and the schema are simply not read.
 
