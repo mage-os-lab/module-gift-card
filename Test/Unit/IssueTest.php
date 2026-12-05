@@ -105,6 +105,21 @@ class IssueTest extends TestCase
     }
 
     /**
+     * A discounted gift card with tax is worth its price, plus the tax on the discounted price, minus the discount:
+     * 2 cards at 25.00, 10.00 off the line, 10% tax on the 40.00 left, are worth 22.00 each, not 22.50.
+     */
+    public function testDiscountedTaxedCardIsWorthWhatWasPaid(): void
+    {
+        $issue = $this->issue();
+        $invoice = $this->invoice(2, 10.0, ['base_row_total_incl_tax' => 55.0, 'base_tax_amount' => 4.0]);
+
+        $issue->execute($this->event('sales_order_invoice_pay', $invoice));
+        $issue->execute($this->event('sales_order_invoice_save_commit_after', $invoice));
+
+        $this->assertSame([22.0, 22.0], array_column($this->cards, 0));
+    }
+
+    /**
      * An invoice paid again creates no second set of cards: never more cards than units invoiced on the line.
      */
     public function testInvoicePaidTwiceIssuesNoMoreCardsThanUnitsInvoiced(): void
@@ -231,9 +246,10 @@ class IssueTest extends TestCase
      *
      * @param int $qty
      * @param float $discount on the whole line
+     * @param array<string, float> $tax tax amounts of the line
      * @return DataObject
      */
-    private function invoice(int $qty, float $discount = 0.0): DataObject
+    private function invoice(int $qty, float $discount = 0.0, array $tax = []): DataObject
     {
         $currency = $this->createStub(Currency::class);
         $currency->method('formatTxt')->willReturn('€25.00');
@@ -249,10 +265,10 @@ class IssueTest extends TestCase
             'qty_invoiced' => $qty,
             'product' => new DataObject(['is_giftcard' => 1]),
         ]);
-        $item = new DataObject([
+        $item = new DataObject($tax + [
             'order_item' => $orderItem,
             'qty' => $qty,
-            'base_row_total_incl_tax' => 25.0 * $qty,
+            'base_row_total' => 25.0 * $qty,
             'base_discount_amount' => $discount,
         ]);
         return new class(['order' => $order, 'all_items' => [$item]]) extends DataObject {
