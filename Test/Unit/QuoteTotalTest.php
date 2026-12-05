@@ -20,7 +20,9 @@ use PHPUnit\Framework\TestCase;
 class QuoteTotalTest extends TestCase
 {
     /**
-     * Balance, grand total, total of the gift card items in the cart => grand total left, amount used.
+     * Balance, grand total, price of the gift card items in the cart => grand total left, amount used.
+     *
+     * The gift card items get a quarter off and a 10% tax on the discounted price: 40.00 weighs 33.00.
      *
      * @return array<string, array{0: ?float, 1: float, 2: float, 3: float, 4: float, 5?: bool}>
      */
@@ -30,7 +32,7 @@ class QuoteTotalTest extends TestCase
             'balance below total' => [30.0, 100.0, 0.0, 70.0, 30.0],
             'balance above total' => [150.0, 100.0, 0.0, 0.0, 100.0],
             'unknown code' => [null, 100.0, 0.0, 100.0, 0.0],
-            'gift card in the cart is not paid by a card' => [150.0, 100.0, 40.0, 40.0, 60.0],
+            'gift card in the cart is not paid by a card' => [150.0, 100.0, 40.0, 33.0, 67.0],
             'multi-address checkout never debits, so nothing is deducted' => [150.0, 100.0, 0.0, 100.0, 0.0, true],
         ];
     }
@@ -53,12 +55,15 @@ class QuoteTotalTest extends TestCase
         $priceCurrency = $this->createStub(PriceCurrencyInterface::class);
         $priceCurrency->method('convertAndRound')->willReturnArgument(0);
         $assignment = $this->createStub(ShippingAssignmentInterface::class);
-        $items = [new DataObject(['product' => new DataObject(), 'base_row_total_incl_tax' => 60.0])];
+        $items = [new DataObject(['product' => new DataObject(), 'base_row_total' => 60.0])];
         if ($giftItems > 0) {
+            // row_total_incl_tax holds the tax before the discount: it must not be what is left out
             $items[] = new DataObject([
                 'product' => new DataObject(['is_giftcard' => 1]),
-                'base_row_total_incl_tax' => $giftItems + 5.0,
-                'base_discount_amount' => 5.0,
+                'base_row_total' => $giftItems,
+                'base_row_total_incl_tax' => $giftItems * 1.1,
+                'base_tax_amount' => $giftItems * 0.75 * 0.1,
+                'base_discount_amount' => $giftItems * 0.25,
             ]);
         }
         $assignment->method('getItems')->willReturn($items);

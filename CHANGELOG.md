@@ -6,6 +6,7 @@ All notable changes to this module are documented here. The format follows [Keep
 
 ### Fixed
 
+- A gift card bought with a discount and tax is issued for what was paid: its price, plus the tax on the discounted price, minus the discount. It was worth the tax before the discount, a little more than paid. In the same cart, the amount a gift card code can pay was lowered by that difference.
 - Creating a new gift card with a weight (*Gift Card* = Yes, *This item has a weight*) is refused with "Only a virtual product, or a configurable product with virtual variants, can be a gift card", as it already was when editing one. It was saved as a simple product with a success message, without its *Gift Card* flag nor its minimum and maximum amounts.
 - Deleting a customer account no longer scans and locks the whole gift card history, which could hold up gift card payments and card issuing on a large history. Upgrade: the update adds an index to `mageos_giftcard_history`.
 
