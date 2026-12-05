@@ -97,10 +97,6 @@
     <table name="sales_order_item" resource="sales">
         <column xsi:type="smallint" name="is_giftcard" unsigned="true" nullable="true"
                 comment="1 when the line sold a gift card"/>
-        <index referenceId="SALES_ORDER_ITEM_IS_GIFTCARD_UPDATED_AT" indexType="btree">
-            <column name="is_giftcard"/>
-            <column name="updated_at"/>
-        </index>
     </table>
     <table name="sales_invoice" resource="sales">
         <column xsi:type="decimal" name="base_giftcard_amount" precision="20" scale="4" nullable="true"

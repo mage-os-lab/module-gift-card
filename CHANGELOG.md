@@ -4,8 +4,6 @@ All notable changes to this module are documented here. The format follows [Keep
 
 ## [Unreleased]
 
-Upgrade: the update adds an index to `sales_order_item`.
-
 ### Changed
 
 - *Add Gift Card* and *Create in Bulk* are hidden from the gift card grid for admins without the *Create Gift Cards* resource, who were refused on click.
@@ -15,7 +13,6 @@ Upgrade: the update adds an index to `sales_order_item`.
 
 - Creating a new gift card with a weight (*Gift Card* = Yes, *This item has a weight*) is refused with "Only a virtual product, or a configurable product with virtual variants, can be a gift card", as it already was when editing one. It was saved as a simple product with a success message, without its *Gift Card* flag nor its minimum and maximum amounts.
 - A gift card code applied in a cart of gift cards only is refused with "Gift cards in your cart cannot be paid with a gift card", and not applied. The cart showed both "The gift card was applied" and that message, for a card that paid nothing.
-- The cron job that issues missing gift cards (every 15 minutes) reads only the gift card lines of the last week instead of all the week's invoices, which took seconds on shops with many orders.
 - Deleting a customer account no longer scans and locks the whole gift card history, which could hold up gift card payments and card issuing on a large history. Upgrade: the update adds an index to `mageos_giftcard_history`.
 
 ### Compatibility

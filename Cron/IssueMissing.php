@@ -98,7 +98,6 @@ class IssueMissing
     /**
      * Cards to issue per order and order line, for the gift card lines with an invoice paid in the last week.
      *
-     * The search starts from the gift card lines changed in the last week, not from all the week's invoices.
      * Invoices paid in the last minutes are left out, of the search and of the units paid: their own request
      * may still be issuing their cards.
      *
@@ -126,21 +125,10 @@ class IssueMissing
             // a line paid 0 issues no card
             ->where('ii.base_row_total_incl_tax - COALESCE(ii.base_discount_amount, 0) > 0')
             ->where('oi.parent_item_id IS NULL');
-        $since = gmdate('Y-m-d H:i:s', time() - self::WINDOW);
-        // invoicing a line saves it, so its updated_at is at least as recent as the invoice
-        $giftCardOrderIds = $connection->fetchCol(
-            $connection->select()->distinct()
-                ->from($this->resource->getTableName('sales_order_item', 'sales'), 'order_id')
-                ->where('is_giftcard = 1')
-                ->where('updated_at >= ?', $since)
-        );
-        if (!$giftCardOrderIds) {
-            return [];
-        }
+        // on the invoice, not the order line: capturing an open invoice later does not save its lines
         $orderIds = $connection->fetchCol(
             $paidLines()->distinct()->columns('oi.order_id')
-                ->where('i.order_id IN (?)', $giftCardOrderIds)
-                ->where('i.updated_at >= ?', $since)
+                ->where('i.updated_at >= ?', gmdate('Y-m-d H:i:s', time() - self::WINDOW))
         );
         if (!$orderIds) {
             return [];
