@@ -78,10 +78,12 @@ class Issuer
             if ($qty <= 0) {
                 continue;
             }
-            // per unit of the invoice line: fewer cards than units may be left to issue
+            // per unit of the invoice line: fewer cards than units may be left to issue; row_total_incl_tax
+            // carries the tax before the discount, not what was paid
+            $paid = (float) $item->getBaseRowTotal() + (float) $item->getBaseTaxAmount()
+                + (float) $item->getBaseDiscountTaxCompensationAmount() - (float) $item->getBaseDiscountAmount();
             $balance = round(
-                ((float) $item->getBaseRowTotalInclTax() - (float) $item->getBaseDiscountAmount())
-                / (float) $item->getQty(),
+                $paid / (float) $item->getQty(),
                 2
             );
             if ($balance <= 0) {
