@@ -72,9 +72,6 @@
     "sales_order_item": {
         "column": {
             "is_giftcard": true
-        },
-        "index": {
-            "SALES_ORDER_ITEM_IS_GIFTCARD_UPDATED_AT": true
         }
     },
     "sales_invoice": {
