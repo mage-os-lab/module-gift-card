@@ -12,10 +12,12 @@
                 <url path="*/*/new"/>
                 <class>primary</class>
                 <label translate="true">Add Gift Card</label>
+                <aclResource>MageOS_GiftCard::cards_create</aclResource>
             </button>
             <button name="bulk">
                 <url path="*/*/bulk"/>
                 <label translate="true">Create in Bulk</label>
+                <aclResource>MageOS_GiftCard::cards_create</aclResource>
             </button>
         </buttons>
         <spinner>mageos_giftcard_columns</spinner>

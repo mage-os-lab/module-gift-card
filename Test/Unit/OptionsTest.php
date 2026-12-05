@@ -8,7 +8,9 @@ use MageOS\GiftCard\Model\Options;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
+use Magento\Store\Model\Store;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -62,20 +64,18 @@ class OptionsTest extends TestCase
     }
 
     /**
-     * A chosen amount outside the product's range is refused; inside it, it is the price.
+     * A chosen amount outside the product's range is refused with the range in the store's currency; inside it,
+     * it is the price.
      */
     public function testAmountMustBeWithinTheRange(): void
     {
-        $product = $this->createStub(Product::class);
-        $product->method('getData')->willReturnMap([
-            ['giftcard_amount_min', null, 10.0],
-            ['giftcard_amount_max', null, 200.0],
-        ]);
+        $product = $this->product(10.0, 200.0);
         $options = $this->options();
 
         $this->assertSame([], $options->validate($product, new DataObject([Options::AMOUNT => '42'])));
         $this->assertSame(42.0, $options->getAmount($product, new DataObject([Options::AMOUNT => '42'])));
         $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('Choose a gift card amount between 10.00 EUR and 200.00 EUR.');
         $options->validate($product, new DataObject([Options::AMOUNT => '500']));
     }
 
@@ -84,14 +84,30 @@ class OptionsTest extends TestCase
      */
     public function testZeroAmountIsRefused(): void
     {
-        $product = $this->createStub(Product::class);
-        $product->method('getData')->willReturnMap([
-            ['giftcard_amount_min', null, null],
-            ['giftcard_amount_max', null, 200.0],
-        ]);
+        $product = $this->product(null, 200.0);
 
         $this->expectException(LocalizedException::class);
         $this->options()->validate($product, new DataObject([Options::AMOUNT => '0']));
+    }
+
+    /**
+     * Gift card product of a store in euros, with a chosen amount.
+     *
+     * @param float|null $min
+     * @param float $max
+     * @return Product
+     */
+    private function product(?float $min, float $max): Product
+    {
+        $store = $this->createStub(Store::class);
+        $store->method('getBaseCurrencyCode')->willReturn('EUR');
+        $product = $this->createStub(Product::class);
+        $product->method('getStore')->willReturn($store);
+        $product->method('getData')->willReturnMap([
+            ['giftcard_amount_min', null, $min],
+            ['giftcard_amount_max', null, $max],
+        ]);
+        return $product;
     }
 
     /**
@@ -102,6 +118,11 @@ class OptionsTest extends TestCase
         $timezone = $this->createStub(TimezoneInterface::class);
         $timezone->method('getConfigTimezone')->willReturn('UTC');
         $timezone->method('scopeDate')->willReturn(new DateTime('now', new \DateTimeZone('UTC')));
-        return new Options($timezone);
+        $priceCurrency = $this->createStub(PriceCurrencyInterface::class);
+        $priceCurrency->method('format')->willReturnCallback(
+            fn (float $amount, bool $container, int $precision, $scope, string $currency) =>
+                number_format($amount, $precision) . ' ' . $currency
+        );
+        return new Options($timezone, $priceCurrency);
     }
 }

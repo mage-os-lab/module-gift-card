@@ -63,7 +63,7 @@ class CartGiftCards
      * @param Quote $quote
      * @param string $code
      * @throws AlreadyExistsException when the code is already applied: nothing to report as an error
-     * @throws LocalizedException when the code is refused, with the reason for the customer
+     * @throws LocalizedException when the code is refused, or the cart holds gift cards only, with the reason
      */
     public function apply(Quote $quote, string $code): void
     {
@@ -75,6 +75,9 @@ class CartGiftCards
         }
         if (count($codes) >= self::MAX_CARDS) {
             throw new LocalizedException(__('You can use up to %1 gift cards per order.', self::MAX_CARDS));
+        }
+        if ($this->holdsGiftCardsOnly($quote)) {
+            throw new LocalizedException(__('Gift cards in your cart cannot be paid with a gift card.'));
         }
         if ($this->failures($quoteId) >= self::MAX_FAILURES) {
             throw new LocalizedException(__('Too many wrong gift card codes. Try again in a few minutes.'));
@@ -129,6 +132,22 @@ class CartGiftCards
             ];
         }
         return $cards;
+    }
+
+    /**
+     * Whether the cart has items and all of them are gift cards, which a gift card does not pay.
+     *
+     * @param Quote $quote
+     */
+    private function holdsGiftCardsOnly(Quote $quote): bool
+    {
+        $items = $quote->getAllVisibleItems();
+        foreach ($items as $item) {
+            if (!$item->getProduct()->getData('is_giftcard')) {
+                return false;
+            }
+        }
+        return (bool) $items;
     }
 
     /**

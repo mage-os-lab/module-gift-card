@@ -125,7 +125,7 @@ class IssueMissing
             // a line paid 0 issues no card
             ->where('ii.base_row_total_incl_tax - COALESCE(ii.base_discount_amount, 0) > 0')
             ->where('oi.parent_item_id IS NULL');
-        // ponytail: looks at a week of gift card orders again each run; keep a high-water mark if that gets slow
+        // on the invoice, not the order line: capturing an open invoice later does not save its lines
         $orderIds = $connection->fetchCol(
             $paidLines()->distinct()->columns('oi.order_id')
                 ->where('i.updated_at >= ?', gmdate('Y-m-d H:i:s', time() - self::WINDOW))

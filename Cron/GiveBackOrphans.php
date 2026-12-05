@@ -52,7 +52,6 @@ class GiveBackOrphans
             return;
         }
         try {
-            // ponytail: reads a week of debits again each hour; keep a high-water mark if that gets slow
             $debits = $this->giftCards->getDebitsBetween(
                 gmdate('Y-m-d H:i:s', time() - self::WINDOW),
                 gmdate('Y-m-d H:i:s', time() - self::AFTER)

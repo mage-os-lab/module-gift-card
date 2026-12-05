@@ -4,13 +4,20 @@ All notable changes to this module are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Changed
+
+- *Add Gift Card* and *Create in Bulk* are hidden from the gift card grid for admins without the *Create Gift Cards* resource, who were refused on click.
+- The amount range of a gift card product with a chosen amount ("Between 20 and 200." under the amount, and the "Choose a gift card amount between …" message) is shown with the store's base currency.
+
 ### Fixed
 
 - Creating a new gift card with a weight (*Gift Card* = Yes, *This item has a weight*) is refused with "Only a virtual product, or a configurable product with virtual variants, can be a gift card", as it already was when editing one. It was saved as a simple product with a success message, without its *Gift Card* flag nor its minimum and maximum amounts.
+- A gift card code applied in a cart of gift cards only is refused with "Gift cards in your cart cannot be paid with a gift card", and not applied. The cart showed both "The gift card was applied" and that message, for a card that paid nothing.
 - Deleting a customer account no longer scans and locks the whole gift card history, which could hold up gift card payments and card issuing on a large history. Upgrade: the update adds an index to `mageos_giftcard_history`.
 
 ### Compatibility
 
+- CI runs on Mage-OS 4.0.0 instead of 3.6.0: the module still installs on Mage-OS 3.6 and Magento Open Source 2.4.9, but is no longer tested there. PHP 8.3 to 8.5, as before. Development tools: PHPUnit 12 or 13.4 depending on the PHP version, Magento Coding Standard 42, phpstan-magento 0.45, check-extension actions 9.1.0.
 - The product check moved from the observer `MageOS\GiftCard\Observer\ValidateProduct` to the plugin `MageOS\GiftCard\Plugin\ValidateProduct` (on `Magento\Catalog\Model\Product\Type\AbstractType::beforeSave`): a preference or plugin declared on the old class must target the new one.
 
 ## [2.2.0] - 2026-11-28
