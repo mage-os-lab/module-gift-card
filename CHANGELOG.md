@@ -2,7 +2,11 @@
 
 All notable changes to this module are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.3.0] - 2026-12-16
+
+A discounted gift card with tax is issued for what was paid, gift cards with a weight and codes on a cart of gift cards only are refused with a message, and the grid follows the create right.
+
+Upgrade: the update adds an index to `mageos_giftcard_history`. Code that targets the observer `MageOS\GiftCard\Observer\ValidateProduct` must move to the plugin that replaces it (see *Compatibility*).
 
 ### Changed
 
@@ -14,7 +18,7 @@ All notable changes to this module are documented here. The format follows [Keep
 - A gift card bought with a discount and tax is issued for what was paid: its price, plus the tax on the discounted price, minus the discount. It was worth the tax before the discount, a little more than paid. In the same cart, the amount a gift card code can pay was lowered by that difference.
 - Creating a new gift card with a weight (*Gift Card* = Yes, *This item has a weight*) is refused with "Only a virtual product, or a configurable product with virtual variants, can be a gift card", as it already was when editing one. It was saved as a simple product with a success message, without its *Gift Card* flag nor its minimum and maximum amounts.
 - A gift card code applied in a cart of gift cards only is refused with "Gift cards in your cart cannot be paid with a gift card", and not applied. The cart showed both "The gift card was applied" and that message, for a card that paid nothing.
-- Deleting a customer account no longer scans and locks the whole gift card history, which could hold up gift card payments and card issuing on a large history. Upgrade: the update adds an index to `mageos_giftcard_history`.
+- Deleting a customer account no longer scans and locks the whole gift card history, which could hold up gift card payments and card issuing on a large history.
 
 ### Compatibility
 
