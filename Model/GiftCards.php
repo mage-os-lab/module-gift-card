@@ -393,7 +393,7 @@ class GiftCards
      * Disable $count cards issued by a refunded order line and return the ones already partly spent.
      *
      * Unspent cards go first, gifts not yet e-mailed before them, so the buyer cannot keep a full card
-     * by having a spent one disabled.
+     * by having a spent one disabled. They are read locked: none can be spent before it is disabled.
      *
      * @param int $orderItemId
      * @param int $count
@@ -412,6 +412,7 @@ class GiftCards
                 ->order('balance DESC')
                 ->order('giftcard_id')
                 ->limit($count)
+                ->forUpdate()
         );
         $spent = [];
         foreach ($cards as $card) {

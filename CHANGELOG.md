@@ -11,6 +11,7 @@ All notable changes to this module are documented here. The format follows [Keep
 
 ### Fixed
 
+- A credit memo that is refused because the gift cards it refunds were already spent, or because the customer would be left with more than was paid, is now refused before the payment is refunded. It was refused after: the payment provider had already sent the money back, and the store kept no trace of it.
 - A gift card bought with a discount and tax is issued for what was paid: its price, plus the tax on the discounted price, minus the discount. It was worth the tax before the discount, a little more than paid. In the same cart, the amount a gift card code can pay was lowered by that difference.
 - Creating a new gift card with a weight (*Gift Card* = Yes, *This item has a weight*) is refused with "Only a virtual product, or a configurable product with virtual variants, can be a gift card", as it already was when editing one. It was saved as a simple product with a success message, without its *Gift Card* flag nor its minimum and maximum amounts.
 - A gift card code applied in a cart of gift cards only is refused with "Gift cards in your cart cannot be paid with a gift card", and not applied. The cart showed both "The gift card was applied" and that message, for a card that paid nothing.
@@ -19,6 +20,7 @@ All notable changes to this module are documented here. The format follows [Keep
 ### Compatibility
 
 - CI runs on Mage-OS 4.0.0 instead of 3.6.0: the module still installs on Mage-OS 3.6 and Magento Open Source 2.4.9, but is no longer tested there. PHP 8.3 to 8.5, as before. Development tools: PHPUnit 12 or 13.4 depending on the PHP version, Magento Coding Standard 42, phpstan-magento 0.45, check-extension actions 9.1.0.
+- Gift cards of a refunded order are disabled in the plugin `MageOS\GiftCard\Plugin\RevokeRefundedCards` (on `Magento\Sales\Model\Order\RefundAdapterInterface::refund`) instead of the observer `MageOS\GiftCard\Observer\Revoke`: a preference or plugin declared on the old class must target the new one.
 - The product check moved from the observer `MageOS\GiftCard\Observer\ValidateProduct` to the plugin `MageOS\GiftCard\Plugin\ValidateProduct` (on `Magento\Catalog\Model\Product\Type\AbstractType::beforeSave`): a preference or plugin declared on the old class must target the new one.
 
 ## [2.2.0] - 2026-11-28
