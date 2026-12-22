@@ -119,6 +119,24 @@ class ObserversTest extends TestCase
     }
 
     /**
+     * With direct capture, core adds the invoice to the order before the payment is declined. It was never
+     * saved, so it keeps nothing of what the card gets back.
+     */
+    public function testDeclinedCaptureGivesTheInvoicedAmountBack(): void
+    {
+        $giftCards = $this->giftCards(true);
+        $giftCards->method('getUsedByOrder')->willReturn(30.0);
+        $invoice = $this->createStub(Invoice::class);
+        $invoice->method('isCanceled')->willReturn(false);
+        $invoice->method('getData')->willReturnMap([['base_giftcard_amount', null, 30.0]]);
+
+        $this->restore($giftCards)
+            ->execute(new Observer(['order' => $this->order([$invoice]), 'quote' => new DataObject()]));
+
+        $this->assertSame([['ABC', 30.0, GiftCards::CANCELED]], $this->credits);
+    }
+
+    /**
      * Money given back to a disabled card is noted on the order.
      */
     public function testCreditToADisabledCardIsNotedOnTheOrder(): void

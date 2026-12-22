@@ -62,7 +62,8 @@ class Restore implements ObserverInterface
             $amount = (float) $creditmemo->getData('base_giftcard_amount');
         } else {
             $amount = (float) $order->getData('base_giftcard_amount');
-            foreach ($order->getInvoiceCollection() as $invoice) {
+            // a declined direct capture leaves its invoice on the order: neither of them was ever saved
+            foreach ($observer->getData('quote') ? [] : $order->getInvoiceCollection() as $invoice) {
                 $amount -= $invoice->isCanceled() ? 0 : (float) $invoice->getData('base_giftcard_amount');
             }
         }
