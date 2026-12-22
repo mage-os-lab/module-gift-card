@@ -4,7 +4,10 @@ declare(strict_types=1);
 namespace MageOS\GiftCard\Test\Integration;
 
 use MageOS\GiftCard\Model\GiftCards;
+use Magento\Framework\App\DeploymentConfig;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\App\ResourceConnection\ConnectionFactory;
+use Magento\Framework\Config\ConfigOptionsListConstants;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\Helper\Bootstrap;
@@ -364,6 +367,39 @@ class GiftCardsTest extends TestCase
         $this->assertSame(20.0, $giftCards->creditOrphan($code, '000099001'));
         $this->assertSame(0.0, $giftCards->creditOrphan($code, '000099001'));
         $this->assertSame(45.0, $giftCards->getBalance($code));
+    }
+
+    /**
+     * While a request gives money back to a card, another one cannot lock that card: it has to wait, and then
+     * reads a history where nothing is left to give.
+     */
+    #[DbIsolation(false)]
+    public function testCardIsLockedForOtherRequestsWhileItIsCredited(): void
+    {
+        $objectManager = Bootstrap::getObjectManager();
+        $resource = $objectManager->get(ResourceConnection::class);
+        $table = $resource->getTableName('mageos_giftcard');
+        $other = $objectManager->get(ConnectionFactory::class)->create($objectManager->get(DeploymentConfig::class)
+            ->get(ConfigOptionsListConstants::CONFIG_PATH_DB_CONNECTION_DEFAULT));
+        $giftCards = $objectManager->get(GiftCards::class);
+        $code = $giftCards->create(30.0);
+        $free = function () use ($other, $table, $code): bool {
+            try {
+                $select = $other->select()->from($table, 'giftcard_id')->where('code = ?', $code);
+                return (bool) $other->fetchOne($select . ' FOR UPDATE NOWAIT');
+            } catch (\Exception) {
+                return false;
+            }
+        };
+
+        try {
+            $this->assertTrue($free());
+            $this->assertFalse($giftCards->locked($code, $free));
+            $this->assertTrue($free());
+        } finally {
+            $other->closeConnection();
+            $resource->getConnection()->delete($table, ['code = ?' => $code]);
+        }
     }
 
     /**

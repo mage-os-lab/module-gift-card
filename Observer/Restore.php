@@ -36,6 +36,9 @@ class Restore implements ObserverInterface
      * the whole amount on a cancellation or credit memo, and nothing on a failed checkout.
      * Money put back on a disabled card is noted on the order for the merchant.
      *
+     * Each card stays locked from reading its history to crediting it: nothing in core stops a customer from
+     * canceling the same order several times at once.
+     *
      * @param Observer $observer
      */
     public function execute(Observer $observer): void
@@ -69,19 +72,27 @@ class Restore implements ObserverInterface
         $codes = array_filter(explode(',', (string) $order->getData('giftcard_code')));
         $number = (string) $order->getIncrementId();
         $action = $creditmemo ? GiftCards::REFUNDED : GiftCards::CANCELED;
+        $unknown = $observer->getData('quote') ? 0.0 : null;
         foreach (array_reverse($codes) as $code) {
-            $used = $this->giftCards->getUsedByOrder($code, $number);
-            $credit = min($amount, $used ?? ($observer->getData('quote') ? 0.0 : $amount));
-            if ($credit > 0) {
-                if (!$this->giftCards->credit($code, $credit, $number, $action) && $order->getId()) {
-                    $order->addCommentToStatusHistory((string) __(
-                        'Gift card %1 is disabled: the %2 given back stays on it until it is enabled again.',
-                        $this->giftCards->mask($code),
-                        $order->getBaseCurrency()->formatTxt($credit)
-                    ));
+            [$credit, $active] = $this->giftCards->locked(
+                $code,
+                function () use ($code, $number, $action, $amount, $unknown): array {
+                    $used = $this->giftCards->getUsedByOrder($code, $number);
+                    $credit = min($amount, $used ?? $unknown ?? $amount);
+                    return [$credit, $credit <= 0 || $this->giftCards->credit($code, $credit, $number, $action)];
                 }
-                $amount -= $credit;
+            );
+            if ($credit <= 0) {
+                continue;
             }
+            if (!$active && $order->getId()) {
+                $order->addCommentToStatusHistory((string) __(
+                    'Gift card %1 is disabled: the %2 given back stays on it until it is enabled again.',
+                    $this->giftCards->mask($code),
+                    $order->getBaseCurrency()->formatTxt($credit)
+                ));
+            }
+            $amount -= $credit;
         }
     }
 

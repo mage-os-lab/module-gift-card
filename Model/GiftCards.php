@@ -238,7 +238,38 @@ class GiftCards
     }
 
     /**
+     * Run the callback in a transaction, with the card locked.
+     *
+     * Reading what is left to give back and crediting it must happen under this lock: requests that arrive
+     * together (a cancellation sent several times) then give the same money back only once.
+     *
+     * @template T
+     * @param string $code
+     * @param callable():T $callback
+     * @return T
+     */
+    public function locked(string $code, callable $callback)
+    {
+        $connection = $this->resource->getConnection();
+        $connection->beginTransaction();
+        try {
+            $connection->fetchOne(
+                $connection->select()->from($this->table(), 'giftcard_id')->where('code = ?', $code)->forUpdate()
+            );
+            $result = $callback();
+            $connection->commit();
+            return $result;
+        } catch (\Throwable $e) {
+            $connection->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
      * What the order took from the card and has not given back yet, from the history.
+     *
+     * Call it inside locked() to credit the result. It is a locking read: in a transaction opened earlier (a
+     * credit memo), a plain one would not see what another request gave back in the meantime.
      *
      * @param string $code
      * @param string $orderNumber
@@ -254,6 +285,7 @@ class GiftCards
                 ->where('c.code = ?', $code)
                 ->where('h.order_increment_id = ?', $orderNumber)
                 ->where('h.action IN (?)', [self::USED, self::REFUNDED, self::CANCELED])
+                ->forUpdate()
         );
         return is_numeric($sum) ? max(0.0, -(float) $sum) : null;
     }
@@ -292,22 +324,13 @@ class GiftCards
      */
     public function creditOrphan(string $code, string $orderNumber): float
     {
-        $connection = $this->resource->getConnection();
-        $connection->beginTransaction();
-        try {
-            $connection->fetchOne(
-                $connection->select()->from($this->table(), 'giftcard_id')->where('code = ?', $code)->forUpdate()
-            );
+        return $this->locked($code, function () use ($code, $orderNumber): float {
             $used = (float) $this->getUsedByOrder($code, $orderNumber);
             if ($used > 0) {
                 $this->credit($code, $used, $orderNumber, self::CANCELED, (string) __('The order was never saved'));
             }
-            $connection->commit();
-        } catch (\Throwable $e) {
-            $connection->rollBack();
-            throw $e;
-        }
-        return $used;
+            return $used;
+        });
     }
 
     /**
