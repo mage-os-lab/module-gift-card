@@ -32,4 +32,8 @@
     <type name="Magento\Catalog\Model\Product\Type\AbstractType">
         <plugin name="mageos_giftcard_validate_product" type="MageOS\GiftCard\Plugin\ValidateProduct"/>
     </type>
+    <!-- before the payment is refunded: a credit memo refused later leaves the money sent -->
+    <type name="Magento\Sales\Model\Order\RefundAdapterInterface">
+        <plugin name="mageos_giftcard_revoke_refunded_cards" type="MageOS\GiftCard\Plugin\RevokeRefundedCards"/>
+    </type>
 </config>
