@@ -33,6 +33,13 @@ class ObserversTest extends TestCase
     private array $credits = [];
 
     /**
+     * Code of the card locked on the fake gift card store.
+     *
+     * @var string|null
+     */
+    private ?string $lockedCard = null;
+
+    /**
      * When the debit fails the order is refused and carries no gift card data for Restore to give back.
      */
     public function testOrderIsRefusedWhenTheBalanceNoLongerCoversTheAmount(): void
@@ -316,6 +323,31 @@ class ObserversTest extends TestCase
     }
 
     /**
+     * What is left to give back is read and credited with that card locked: a second cancellation of the order
+     * that arrives in between must wait, and then finds nothing left.
+     */
+    public function testBalanceIsGivenBackWithTheCardLocked(): void
+    {
+        $giftCards = $this->createStub(GiftCards::class);
+        $giftCards->method('getUsedByOrder')->willReturnCallback(function (string $code): float {
+            $this->assertSame($code, $this->lockedCard);
+            return 30.0;
+        });
+        $giftCards->method('credit')->willReturnCallback(
+            function (string $code, float $amount, ?string $order, string $action): bool {
+                $this->assertSame($code, $this->lockedCard);
+                $this->credits[] = [$code, $amount, $action];
+                return true;
+            }
+        );
+
+        $this->restore($giftCards)->execute(new Observer(['order' => $this->order([])]));
+
+        $this->assertSame([['ABC', 30.0, GiftCards::CANCELED]], $this->credits);
+        $this->assertNull($this->lockedCard);
+    }
+
+    /**
      * A credit memo gives back its own gift card amount.
      */
     public function testCreditMemoGivesBackItsAmount(): void
@@ -332,11 +364,19 @@ class ObserversTest extends TestCase
     /**
      * Restore observer; the order resource only tells whether an order is in the database.
      *
-     * @param GiftCards $giftCards
+     * @param GiftCards&Stub $giftCards
      * @param OrderResource|null $resource
      */
-    private function restore(GiftCards $giftCards, ?OrderResource $resource = null): Restore
+    private function restore(GiftCards&Stub $giftCards, ?OrderResource $resource = null): Restore
     {
+        $giftCards->method('locked')->willReturnCallback(function (string $code, callable $callback) {
+            $this->lockedCard = $code;
+            try {
+                return $callback();
+            } finally {
+                $this->lockedCard = null;
+            }
+        });
         return new Restore($giftCards, $resource ?? $this->createStub(OrderResource::class));
     }
 
