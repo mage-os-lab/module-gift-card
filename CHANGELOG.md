@@ -2,7 +2,7 @@
 
 All notable changes to this module are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [2.3.0] - 2026-12-27
+## [2.3.0] - 2026-12-28
 
 Security release: the refund of a spent gift card is refused before the payment is refunded, and an order canceled several times at once gives the money back to its gift cards once. A discounted gift card with tax is also issued for what was paid.
 
