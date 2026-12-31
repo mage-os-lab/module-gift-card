@@ -107,6 +107,26 @@ class CartGiftCards
     }
 
     /**
+     * Refuse the cart when its cards no longer hold what its last totals say they pay.
+     *
+     * The totals are collected again and saved: the customer who reviews the cart sees what is left to pay.
+     *
+     * @param Quote $quote
+     * @throws LocalizedException
+     */
+    public function checkBalance(Quote $quote): void
+    {
+        $left = (float) $quote->getData('base_giftcard_amount');
+        foreach ($left > 0 ? $this->codes($quote) : [] as $code) {
+            $left -= (float) $this->giftCards->getBalance($code);
+        }
+        if (round($left, 4) > 0) {
+            $this->quoteRepository->save($quote->setTotalsCollectedFlag(false)->collectTotals());
+            throw new LocalizedException(__('The gift card balance has changed. Please review your cart.'));
+        }
+    }
+
+    /**
      * The cards applied to the cart, in the order they pay, with what each pays of it.
      *
      * Amounts in base currency. A code whose card can no longer be spent stays listed, paying nothing, so
