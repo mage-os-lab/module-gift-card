@@ -146,3 +146,4 @@ Expiry Reminder (Days Before),Ablauferinnerung (Tage vorher)
 Gift Card Expiry Reminder,Ablauferinnerung für Geschenkkarten
 Your gift card expires soon,Ihre Geschenkkarte läuft bald ab
 Your gift card ending in %code still holds %amount.,Auf Ihrer Geschenkkarte mit der Endung %code sind noch %amount Guthaben.
+"%1 of this order was paid with gift cards. The new order will not use them: when you submit it, this order is canceled and the amount goes back to the cards.","%1 dieser Bestellung wurden mit Geschenkkarten bezahlt. Die neue Bestellung verwendet sie nicht: Beim Absenden wird diese Bestellung storniert und der Betrag den Karten wieder gutgeschrieben."

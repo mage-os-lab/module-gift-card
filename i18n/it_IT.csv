@@ -146,3 +146,4 @@ Expiry Reminder (Days Before),Promemoria di scadenza (giorni prima)
 Gift Card Expiry Reminder,Promemoria di scadenza della carta regalo
 Your gift card expires soon,La tua carta regalo scade presto
 Your gift card ending in %code still holds %amount.,Sulla tua carta regalo che termina con %code restano ancora %amount.
+"%1 of this order was paid with gift cards. The new order will not use them: when you submit it, this order is canceled and the amount goes back to the cards.","%1 di questo ordine sono stati pagati con carte regalo. Il nuovo ordine non le userà: quando lo invii, questo ordine viene annullato e l'importo torna sulle carte."
