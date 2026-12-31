@@ -146,3 +146,4 @@ Expiry Reminder (Days Before),Expiry Reminder (Days Before)
 Gift Card Expiry Reminder,Gift Card Expiry Reminder
 Your gift card expires soon,Your gift card expires soon
 Your gift card ending in %code still holds %amount.,Your gift card ending in %code still holds %amount.
+"%1 of this order was paid with gift cards. The new order will not use them: when you submit it, this order is canceled and the amount goes back to the cards.","%1 of this order was paid with gift cards. The new order will not use them: when you submit it, this order is canceled and the amount goes back to the cards."

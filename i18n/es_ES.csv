@@ -146,3 +146,4 @@ Expiry Reminder (Days Before),Recordatorio de caducidad (días antes)
 Gift Card Expiry Reminder,Recordatorio de caducidad de tarjeta regalo
 Your gift card expires soon,Tu tarjeta regalo caduca pronto
 Your gift card ending in %code still holds %amount.,A tu tarjeta regalo que termina en %code aún le quedan %amount.
+"%1 of this order was paid with gift cards. The new order will not use them: when you submit it, this order is canceled and the amount goes back to the cards.","%1 de este pedido se pagó con tarjetas regalo. El nuevo pedido no las usará: al enviarlo, este pedido se cancela y el importe vuelve a las tarjetas."
